@@ -1,6 +1,8 @@
 import unittest
+from unittest.mock import patch, MagicMock
 import sys
 import os
+import numpy as np
 
 # Add the parent directory to the Python path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
@@ -22,26 +24,47 @@ class TestSolver(unittest.TestCase):
             Truck("t1", 25),
             Truck("t2", 25),
         ]
+        self.time_of_day = 12
 
-    def test_solver_finds_solution(self):
-        """Tests that the solver finds a valid solution."""
-        solver = VrpSolver(self.packages, self.trucks, self.depot)
+    @patch('joblib.load')
+    def test_solver_finds_solution(self, mock_joblib_load):
+        """Tests that the solver finds a valid solution with a mock model."""
+        # Create a mock model that returns a fixed travel time
+        mock_model = MagicMock()
+        mock_model.predict.return_value = np.array([100]) # Fixed travel time
+        mock_joblib_load.return_value = mock_model
+
+        solver = VrpSolver(self.packages, self.trucks, self.depot, self.time_of_day)
         solution = solver.solve()
+
         self.assertIsNotNone(solution)
         self.assertIn("routes", solution)
+        self.assertIn("total_travel_time", solution)
 
-    def test_capacity_constraint(self):
+    @patch('joblib.load')
+    def test_capacity_constraint(self, mock_joblib_load):
         """Tests that the truck capacity constraint is respected."""
-        solver = VrpSolver(self.packages, self.trucks, self.depot)
+        mock_model = MagicMock()
+        mock_model.predict.return_value = np.array([100])
+        mock_joblib_load.return_value = mock_model
+
+        solver = VrpSolver(self.packages, self.trucks, self.depot, self.time_of_day)
         solution = solver.solve()
+
         for truck_id, route_info in solution["routes"].items():
             truck = next(t for t in self.trucks if t.id == truck_id)
             self.assertLessEqual(route_info["load"], truck.capacity)
 
-    def test_all_packages_delivered(self):
+    @patch('joblib.load')
+    def test_all_packages_delivered(self, mock_joblib_load):
         """Tests that all packages are included in the routes."""
-        solver = VrpSolver(self.packages, self.trucks, self.depot)
+        mock_model = MagicMock()
+        mock_model.predict.return_value = np.array([100])
+        mock_joblib_load.return_value = mock_model
+
+        solver = VrpSolver(self.packages, self.trucks, self.depot, self.time_of_day)
         solution = solver.solve()
+
         delivered_packages = set()
         for route_info in solution["routes"].values():
             for package_id in route_info["packages"]:

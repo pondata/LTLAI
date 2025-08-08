@@ -8,6 +8,8 @@ def main():
     parser = argparse.ArgumentParser(description="LTL Transportation AI Agent")
     parser.add_argument("--input-file", type=str, default="data.json",
                         help="Path to the input JSON file.")
+    parser.add_argument("--time-of-day", type=int, default=10,
+                        help="The time of day (0-23) for travel time prediction.")
     args = parser.parse_args()
 
     # Load data from the input file.
@@ -26,17 +28,17 @@ def main():
     ]
 
     # Create and run the solver.
-    solver = VrpSolver(packages, trucks, depot_location)
+    solver = VrpSolver(packages, trucks, depot_location, args.time_of_day)
     solution = solver.solve()
 
     # Print the solution.
     if solution:
         print("LTL Transportation AI Agent Solution:")
-        print(f"Total distance: {solution['total_distance']:.2f}")
+        print(f"Total travel time: {solution['total_travel_time']:.2f}")
         for truck_id, route_info in solution["routes"].items():
             print(f"  Truck {truck_id}:")
             print(f"    Route: {' -> '.join(route_info['packages'])}")
-            print(f"    Distance: {route_info['distance']:.2f}")
+            print(f"    Travel time: {route_info['travel_time']:.2f}")
             print(f"    Load: {route_info['load']}")
     else:
         print("No solution found.")
